@@ -27,7 +27,9 @@ export class CustomLLMContentGenerator implements ContentGenerator {
     const llmConfig = CustomLLMConfigManager.getConfig();
 
     if (!CustomLLMConfigManager.validateConfig(llmConfig)) {
-      throw new Error('Custom LLM configuration is invalid. Please check environment variables.');
+      throw new Error(
+        'Custom LLM configuration is invalid. Please check environment variables.',
+      );
     }
 
     this.config = {
@@ -57,7 +59,7 @@ export class CustomLLMContentGenerator implements ContentGenerator {
    */
   async generateContentStream(
     request: GenerateContentParameters,
-    userPromptId: string,
+    _userPromptId: string,
   ): Promise<AsyncGenerator<GenerateContentResponse>> {
     const messages = ModelConverter.toOpenAIMessages(request);
     const tools = extractToolFunctions(request.config) || [];
@@ -70,8 +72,11 @@ export class CustomLLMContentGenerator implements ContentGenerator {
     });
     const map: ToolCallMap = new Map();
     return (async function* (): AsyncGenerator<GenerateContentResponse> {
-      for await (const chunk of stream as any) {
-        const { response } = ModelConverter.processStreamChunk(chunk, map);
+      for await (const chunk of stream as AsyncIterable<unknown>) {
+        const { response } = ModelConverter.processStreamChunk(
+          chunk as OpenAI.Chat.Completions.ChatCompletionChunk,
+          map,
+        );
         if (response) {
           yield response;
         }
@@ -90,7 +95,7 @@ export class CustomLLMContentGenerator implements ContentGenerator {
    */
   async generateContent(
     request: GenerateContentParameters,
-    userPromptId: string,
+    _userPromptId: string,
   ): Promise<GenerateContentResponse> {
     const messages = ModelConverter.toOpenAIMessages(request);
     const completion = await this.model.chat.completions.create({
@@ -112,7 +117,11 @@ export class CustomLLMContentGenerator implements ContentGenerator {
     request: CountTokensParameters,
   ): Promise<CountTokensResponse> {
     const messages = ModelConverter.toOpenAIMessages(request);
-    const text = messages.map((m: any) => m.content).join(' ');
+    const text = messages
+      .map((m: OpenAI.Chat.Completions.ChatCompletionMessageParam) =>
+        typeof m.content === 'string' ? m.content : '',
+      )
+      .join(' ');
     const englishWords = (text.match(/[a-zA-Z]+[']?[a-zA-Z]*/g) || []).length;
     const chineseChars = (text.match(/[\u4e00-\u9fff]/g) || []).length;
     const numbers = (text.match(/\b\d+\b/g) || []).length;
@@ -138,6 +147,8 @@ export class CustomLLMContentGenerator implements ContentGenerator {
   async embedContent(
     _request: EmbedContentParameters,
   ): Promise<EmbedContentResponse> {
-    throw Error();
+    throw new Error(
+      'Embed content is not supported in CustomLLMContentGenerator',
+    );
   }
 }

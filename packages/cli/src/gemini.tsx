@@ -289,15 +289,14 @@ export async function main() {
     validateDnsResolutionOrder(settings.merged.advanced?.dnsResolutionOrder),
   );
 
-    // 检测自定义 LLM 环境变量
-    if (process.env['USE_CUSTOM_LLM'] == 'true') {
-      settings.setValue(
-        SettingScope.User,
-        'selectedAuthType',
-        AuthType.CUSTOM_LLM_API,
-      );
-    }
-
+  // 检测自定义 LLM 环境变量
+  if (process.env['USE_CUSTOM_LLM'] === 'true') {
+    settings.setValue(
+      SettingScope.User,
+      'selectedAuthType',
+      AuthType.CUSTOM_LLM_API,
+    );
+  }
 
   // // Set a default auth type if one isn't set.
   // if (!settings.merged.security?.auth?.selectedType) {

@@ -28,8 +28,13 @@ export class CustomLLMConfigManager {
       apiKey: process.env[`${this.ENV_PREFIX}API_KEY`] || '',
       baseURL: process.env[`${this.ENV_PREFIX}ENDPOINT`] || '',
       model: process.env[`${this.ENV_PREFIX}MODEL`] || 'Qwen/Qwen3-8B',
-      temperature: parseFloat(process.env[`${this.ENV_PREFIX}TEMPERATURE`] || '0.7'),
-      maxTokens: parseInt(process.env[`${this.ENV_PREFIX}MAX_TOKENS`] || '4096'),
+      temperature: parseFloat(
+        process.env[`${this.ENV_PREFIX}TEMPERATURE`] || '0.7',
+      ),
+      maxTokens: parseInt(
+        process.env[`${this.ENV_PREFIX}MAX_TOKENS`] || '4096',
+        10,
+      ),
       topP: parseFloat(process.env[`${this.ENV_PREFIX}TOP_P`] || '1.0'),
     };
   }

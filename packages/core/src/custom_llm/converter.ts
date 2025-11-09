@@ -4,19 +4,14 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
-  GenerateContentResponse,
-} from '@google/genai';
-import type {
-  Part,
-  GenerateContentParameters,
-} from '@google/genai';
+import { GenerateContentResponse } from '@google/genai';
+import type { Part, GenerateContentParameters } from '@google/genai';
 import {
   normalizeContents,
   isValidFunctionCall,
   isValidFunctionResponse,
 } from './util.js';
-import OpenAI from 'openai';
+import type OpenAI from 'openai';
 import type { ToolCallMap } from './types.js';
 
 export class ModelConverter {
@@ -143,8 +138,10 @@ export class ModelConverter {
       messages.push({
         role: 'assistant',
         content: null,
-        tool_calls: fcParts.map((part: any) => ({
-          id: part.functionCall.id,
+        tool_calls: fcParts.map((part) => ({
+          id:
+            part.functionCall.id ||
+            `call_${Math.random().toString(36).slice(2)}`,
           type: 'function',
           function: {
             name: part.functionCall.name,
@@ -188,9 +185,14 @@ export class ModelConverter {
                 name = toolCall.function.name;
                 args = JSON.parse(toolCall.function.arguments);
               } else {
-                // 对于自定义工具调用
-                name = (toolCall as any).name || 'unknown';
-                args = (toolCall as any).arguments || {};
+                // 对于自定义工具调用，使用类型断言
+                const customToolCall =
+                  toolCall as OpenAI.Chat.Completions.ChatCompletionMessageToolCall & {
+                    name?: string;
+                    arguments?: Record<string, unknown>;
+                  };
+                name = customToolCall.name || 'unknown';
+                args = customToolCall.arguments || {};
               }
 
               return {

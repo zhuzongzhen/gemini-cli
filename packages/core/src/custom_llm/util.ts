@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import OpenAI from 'openai';
+import type OpenAI from 'openai';
 import type {
   Part,
   Content,
@@ -37,7 +37,7 @@ export function extractAnswer(text: string): string {
  * @param output LLM output string
  * @returns Extracted JSON object
  */
-export function extractJsonFromLLMOutput(output: string): any {
+export function extractJsonFromLLMOutput(output: string): unknown {
   if (output.trim().startsWith('<think')) {
     output = extractAnswer(output);
   }
@@ -56,6 +56,7 @@ export function extractJsonFromLLMOutput(output: string): any {
       return json;
     } catch (error) {
       console.error('Failed to parse JSON:', { error, llmResponse: output });
+      return undefined;
     }
   } else {
     console.error('LLM output not in expected format:', output);
@@ -66,12 +67,12 @@ export function extractJsonFromLLMOutput(output: string): any {
 /**
  * Convert type values to lowercase
  */
-function convertTypeValuesToLowerCase(obj: any): any {
+function convertTypeValuesToLowerCase(obj: unknown): unknown {
   if (Array.isArray(obj)) {
     return obj.map((item) => convertTypeValuesToLowerCase(item));
   }
   if (obj !== null && typeof obj === 'object') {
-    const newObj: any = {};
+    const newObj: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(obj)) {
       if (key === 'minLength' || key === 'minItems') {
         continue;
@@ -84,7 +85,10 @@ function convertTypeValuesToLowerCase(obj: any): any {
           newObj[key] = 'object';
         } else if (Array.isArray(value)) {
           // 如果type是数组（如 ['string', 'null']），转换为字符串
-          newObj[key] = value.filter(v => v !== null).map(v => typeof v === 'string' ? v.toLowerCase() : v).join(',');
+          newObj[key] = value
+            .filter((v) => v !== null)
+            .map((v) => (typeof v === 'string' ? v.toLowerCase() : v))
+            .join(',');
         } else {
           newObj[key] = value;
         }
@@ -114,13 +118,15 @@ export function extractToolFunctions(
 
         let convertedParams = {};
         if (originalParams) {
-          convertedParams = convertTypeValuesToLowerCase(originalParams) as Record<string, unknown>;
+          convertedParams = convertTypeValuesToLowerCase(
+            originalParams,
+          ) as Record<string, unknown>;
         } else {
           // 如果parameters为undefined，提供默认的空对象schema
           convertedParams = {
             type: 'object',
             properties: {},
-            required: []
+            required: [],
           };
         }
 
@@ -188,7 +194,7 @@ export function normalizeContents(contents: ContentListUnion): Content[] {
  * Check if a part is a valid function call
  */
 export function isValidFunctionCall(part: Part): part is {
-  functionCall: { name: string; args: Record<string, unknown> };
+  functionCall: { name: string; args: Record<string, unknown>; id?: string };
 } {
   if (typeof part !== 'object' || part === null) {
     return false;
@@ -242,7 +248,7 @@ export function getCustomLLMConfigFromEnv() {
     baseURL: process.env['CUSTOM_LLM_ENDPOINT'] || '',
     model: process.env['CUSTOM_LLM_MODEL'] || 'Qwen/Qwen3-8B',
     temperature: parseFloat(process.env['CUSTOM_LLM_TEMPERATURE'] || '0.7'),
-    maxTokens: parseInt(process.env['CUSTOM_LLM_MAX_TOKENS'] || '4096'),
+    maxTokens: parseInt(process.env['CUSTOM_LLM_MAX_TOKENS'] || '4096', 10),
     topP: parseFloat(process.env['CUSTOM_LLM_TOP_P'] || '1.0'),
   };
 }
@@ -250,14 +256,18 @@ export function getCustomLLMConfigFromEnv() {
 /**
  * 验证自定义LLM配置是否完整
  */
-export function validateCustomLLMConfig(config: ReturnType<typeof getCustomLLMConfigFromEnv>): boolean {
+export function validateCustomLLMConfig(
+  config: ReturnType<typeof getCustomLLMConfigFromEnv>,
+): boolean {
   return !!(config.apiKey && config.baseURL && config.model);
 }
 
 /**
  * 将自定义LLM配置转换为OpenAI配置格式
  */
-export function convertToOpenAIConfig(config: ReturnType<typeof getCustomLLMConfigFromEnv>) {
+export function convertToOpenAIConfig(
+  config: ReturnType<typeof getCustomLLMConfigFromEnv>,
+) {
   return {
     apiKey: config.apiKey,
     baseURL: config.baseURL,
@@ -269,5 +279,3 @@ export function convertToOpenAIConfig(config: ReturnType<typeof getCustomLLMConf
     },
   };
 }
-
-
