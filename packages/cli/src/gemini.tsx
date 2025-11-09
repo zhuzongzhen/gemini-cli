@@ -289,16 +289,26 @@ export async function main() {
     validateDnsResolutionOrder(settings.merged.advanced?.dnsResolutionOrder),
   );
 
-  // Set a default auth type if one isn't set.
-  if (!settings.merged.security?.auth?.selectedType) {
-    if (process.env['CLOUD_SHELL'] === 'true') {
+    // 检测自定义 LLM 环境变量
+    if (process.env['USE_CUSTOM_LLM'] == 'true') {
       settings.setValue(
         SettingScope.User,
         'selectedAuthType',
-        AuthType.CLOUD_SHELL,
+        AuthType.CUSTOM_LLM_API,
       );
     }
-  }
+
+
+  // // Set a default auth type if one isn't set.
+  // if (!settings.merged.security?.auth?.selectedType) {
+  //   if (process.env['CLOUD_SHELL'] === 'true') {
+  //     settings.setValue(
+  //       SettingScope.User,
+  //       'selectedAuthType',
+  //       AuthType.CLOUD_SHELL,
+  //     );
+  //   }
+  // }
 
   // Load custom themes from settings
   themeManager.loadCustomThemes(settings.merged.ui?.customThemes);

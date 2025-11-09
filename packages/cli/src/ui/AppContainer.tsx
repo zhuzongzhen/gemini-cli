@@ -392,7 +392,8 @@ export const AppContainer = (props: AppContainerProps) => {
   });
 
   // Derive auth state variables for backward compatibility with UIStateContext
-  const isAuthDialogOpen = authState === AuthState.Updating;
+  // const isAuthDialogOpen = authState === AuthState.Updating;
+  const isAuthDialogOpen = false;
   const isAuthenticating = authState === AuthState.Unauthenticated;
 
   // Create handleAuthSelect wrapper for backward compatibility

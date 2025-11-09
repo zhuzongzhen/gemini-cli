@@ -36,5 +36,20 @@ export function validateAuthMethod(authMethod: string): string | null {
     return null;
   }
 
+  if (authMethod === AuthType.CUSTOM_LLM_API) {
+    const hasCustomLLMConfig =
+      !!process.env['CUSTOM_LLM_API_KEY'] &&
+      !!process.env['CUSTOM_LLM_ENDPOINT'];
+    if (!hasCustomLLMConfig) {
+      return (
+        'When using Custom LLM API, you must specify:\n' +
+        '• CUSTOM_LLM_API_KEY environment variable.\n' +
+        '• CUSTOM_LLM_ENDPOINT environment variable.\n' +
+        'Update your environment and try again!'
+      );
+    }
+    return null;
+  }
+
   return 'Invalid auth method selected.';
 }

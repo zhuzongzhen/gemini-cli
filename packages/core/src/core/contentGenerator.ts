@@ -22,6 +22,7 @@ import { LoggingContentGenerator } from './loggingContentGenerator.js';
 import { InstallationManager } from '../utils/installationManager.js';
 import { FakeContentGenerator } from './fakeContentGenerator.js';
 import { RecordingContentGenerator } from './recordingContentGenerator.js';
+import { CustomLLMContentGenerator } from '../custom_llm/index.js';
 
 /**
  * Interface abstracting the core functionalities for generating content and counting tokens.
@@ -49,6 +50,7 @@ export enum AuthType {
   USE_GEMINI = 'gemini-api-key',
   USE_VERTEX_AI = 'vertex-ai',
   CLOUD_SHELL = 'cloud-shell',
+  CUSTOM_LLM_API = 'custom-llm-api',
 }
 
 export type ContentGeneratorConfig = {
@@ -101,6 +103,12 @@ export async function createContentGeneratorConfig(
     return contentGeneratorConfig;
   }
 
+  // 新增：自定义 LLM 环境变量支持
+  if (authType === AuthType.CUSTOM_LLM_API) {
+    // 自定义 LLM 配置将通过 CustomLLMContentGenerator 直接从环境变量读取
+    return contentGeneratorConfig;
+  }
+
   return contentGeneratorConfig;
 }
 
@@ -113,6 +121,12 @@ export async function createContentGenerator(
     if (gcConfig.fakeResponses) {
       return FakeContentGenerator.fromFile(gcConfig.fakeResponses);
     }
+
+    // 新增：自定义 LLM 支持
+    if (config.authType === AuthType.CUSTOM_LLM_API) {
+      return new CustomLLMContentGenerator();
+    }
+
     const version = process.env['CLI_VERSION'] || process.version;
     const userAgent = `GeminiCLI/${version} (${process.platform}; ${process.arch})`;
     const baseHeaders: Record<string, string> = {
@@ -167,3 +181,4 @@ export async function createContentGenerator(
 
   return generator;
 }
+
